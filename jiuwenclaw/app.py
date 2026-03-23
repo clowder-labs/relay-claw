@@ -19,6 +19,12 @@ from dotenv import load_dotenv
 from typing import Any
 import psutil
 
+# Pre-set tiktoken cache BEFORE any openjiuwen/tiktoken imports.
+# tiktoken lazy-downloads encoding files on first use; pre-cache avoids SSL failures.
+if "TIKTOKEN_CACHE_DIR" not in os.environ:
+    _tc = Path(__file__).resolve().parent.parent / ".tiktoken"
+    if _tc.is_dir():
+        os.environ["TIKTOKEN_CACHE_DIR"] = str(_tc)
 
 from jiuwenclaw.utils import USER_WORKSPACE_DIR, prepare_workspace
 _config_file = USER_WORKSPACE_DIR / "config" / "config.yaml"

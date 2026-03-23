@@ -9,11 +9,20 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import os
 import re
 import sys
 import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator, Dict, List, Optional
+
+# Set tiktoken cache directory before import to avoid runtime downloads.
+# tiktoken lazy-downloads encoding files from Azure Blob Storage on first use;
+# pre-cache them locally to avoid SSL/network failures at runtime.
+if "TIKTOKEN_CACHE_DIR" not in os.environ:
+    _tiktoken_cache = Path(__file__).resolve().parent.parent.parent / ".tiktoken"
+    if _tiktoken_cache.is_dir():
+        os.environ["TIKTOKEN_CACHE_DIR"] = str(_tiktoken_cache)
 
 import tiktoken
 from openjiuwen.core.context_engine.schema.messages import OffloadMixin

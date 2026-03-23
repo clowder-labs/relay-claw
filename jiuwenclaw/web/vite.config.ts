@@ -497,15 +497,15 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,  // 默认端口
-    strictPort: true,  // 强制使用 5173 端口
+    port: 4003,  // 前端端口
+    strictPort: true,  // 强制使用端口
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:19000',
+        target: 'http://127.0.0.1:4005',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'http://127.0.0.1:19000',
+        target: 'http://127.0.0.1:4005',
         ws: true,
         changeOrigin: true,
         configure: (proxy) => {

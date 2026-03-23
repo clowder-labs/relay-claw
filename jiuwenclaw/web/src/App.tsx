@@ -116,66 +116,99 @@ function LanguageSwitcher() {
 }
 
 // 主题切换组件
+const THEME_OPTIONS = [
+  { value: 'system', labelKey: 'app.themeSystem' },
+  { value: 'amber-dark', labelKey: 'app.themeAmberDark' },
+  { value: 'amber-light', labelKey: 'app.themeAmberLight' },
+  { value: 'ocean-dark', labelKey: 'app.themeOceanDark' },
+  { value: 'ocean-light', labelKey: 'app.themeOceanLight' },
+  { value: 'forest-dark', labelKey: 'app.themeForestDark' },
+  { value: 'forest-light', labelKey: 'app.themeForestLight' },
+  { value: 'glass-dark', labelKey: 'app.themeGlassDark' },
+  { value: 'glass-light', labelKey: 'app.themeGlassLight' },
+  { value: 'minimal-dark', labelKey: 'app.themeMinimalDark' },
+  { value: 'minimal-light', labelKey: 'app.themeMinimalLight' },
+] as const;
+
+function resolveSystemMode(): 'dark' | 'light' {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(themeValue: string) {
+  const el = document.documentElement;
+  if (themeValue === 'system') {
+    const mode = resolveSystemMode();
+    el.setAttribute('data-theme', `amber-${mode}`);
+    el.style.colorScheme = mode;
+  } else {
+    el.setAttribute('data-theme', themeValue);
+    el.style.colorScheme = themeValue.endsWith('-light') ? 'light' : 'dark';
+  }
+}
+
 function ThemeToggle() {
   const { t } = useTranslation();
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'light';
+    const saved = localStorage.getItem('theme');
+    if (!saved || saved === 'light') return 'amber-light';
+    if (saved === 'dark') return 'amber-dark';
+    return saved;
   });
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const toggleTheme = (newTheme: string) => {
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    if (newTheme === 'light') {
-      document.documentElement.setAttribute('data-theme', 'light');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
+  useEffect(() => {
+    applyTheme(theme);
+    if (theme !== 'system') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => applyTheme('system');
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open]);
+
+  const selectTheme = (value: string) => {
+    setTheme(value);
+    localStorage.setItem('theme', value);
+    applyTheme(value);
+    setOpen(false);
   };
 
-  const themeIndex = theme === 'system' ? 0 : theme === 'dark' ? 1 : 2;
+  const currentLabel = THEME_OPTIONS.find(o => o.value === theme);
 
   return (
-    <div className="theme-toggle">
-      <div className="theme-toggle__track" style={{ '--theme-index': themeIndex } as React.CSSProperties}>
-        <div className="theme-toggle__indicator" />
-        <button
-          className={`theme-toggle__button ${theme === 'system' ? 'active' : ''}`}
-          onClick={() => toggleTheme('system')}
-          title={t('app.themeSystem')}
-        >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-            <line x1="8" y1="21" x2="16" y2="21" />
-            <line x1="12" y1="17" x2="12" y2="21" />
-          </svg>
-        </button>
-        <button
-          className={`theme-toggle__button ${theme === 'dark' ? 'active' : ''}`}
-          onClick={() => toggleTheme('dark')}
-          title={t('app.themeDark')}
-        >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-        </button>
-        <button
-          className={`theme-toggle__button ${theme === 'light' ? 'active' : ''}`}
-          onClick={() => toggleTheme('light')}
-          title={t('app.themeLight')}
-        >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-        </button>
-      </div>
+    <div className="theme-selector" ref={dropdownRef}>
+      <button className="theme-selector__trigger" onClick={() => setOpen(!open)}>
+        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+        <span className="theme-selector__label">{currentLabel ? t(currentLabel.labelKey) : theme}</span>
+        <svg className={`w-3 h-3 theme-selector__chevron ${open ? 'open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open && (
+        <div className="theme-selector__dropdown">
+          {THEME_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              className={`theme-selector__option ${theme === opt.value ? 'active' : ''}`}
+              onClick={() => selectTheme(opt.value)}
+            >
+              {t(opt.labelKey)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
