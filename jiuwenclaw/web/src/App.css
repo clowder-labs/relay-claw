@@ -3,6 +3,18 @@
   flex: 1 1 0%;
   gap: 1rem;
   overflow: hidden;
+  animation: section-enter 0.3s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@keyframes section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .app-section.is-hidden {

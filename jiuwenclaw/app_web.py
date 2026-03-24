@@ -772,7 +772,7 @@ def _setup_logger(logs_root: Path, log_level: str) -> logging.Logger:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Serve JiuwenClaw frontend static files.")
     parser.add_argument("--host", default="localhost", help="Host to bind.")
-    parser.add_argument("--port", type=int, default=5173, help="Port to bind.")
+    parser.add_argument("--port", type=int, default=int(os.getenv("FRONTEND_PORT", "4003")), help="Port to bind.")
     parser.add_argument(
         "--dist",
         default=str(_default_dist_dir()),
@@ -780,7 +780,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--proxy-target",
-        default="http://127.0.0.1:19000",
+        default=f"http://127.0.0.1:{os.getenv('WEB_PORT', '4005')}",
         help="Backend base URL for proxy (used as default for api/ws).",
     )
     parser.add_argument(

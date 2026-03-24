@@ -110,29 +110,15 @@ function getGroupIcon(tag: string) {
   );
 }
 
-function getGroupToneClass(tag: string): string {
-  if (tag === "model_default") return "text-blue-500 bg-blue-500/10 border-blue-500/20";
-  if (tag === "model_video") return "text-violet-500 bg-violet-500/10 border-violet-500/20";
-  if (tag === "model_audio") return "text-orange-500 bg-orange-500/10 border-orange-500/20";
-  if (tag === "model_vision") return "text-teal-500 bg-teal-500/10 border-teal-500/20";
-  if (tag === "embed") return "text-cyan-500 bg-cyan-500/10 border-cyan-500/20";
-  if (tag === "third_party_api") return "text-indigo-500 bg-indigo-500/10 border-indigo-500/20";
-  if (tag === "evolution") return "text-amber-500 bg-amber-500/10 border-amber-500/20";
-  if (tag === "context_engine") return "text-sky-500 bg-sky-500/10 border-sky-500/20";
-  if (tag === "permissions") return "text-rose-500 bg-rose-500/10 border-rose-500/20";
-  if (tag === "email") return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
-  return "text-text-muted bg-secondary/70 border-border";
-}
-
-/** 模型子分组的嵌套样式：左侧色条 + 淡色底，与整体一致、易区分 */
-function getNestedModelStyle(tag: string): string {
-  if (tag === "model_default") return "border-l-2 border-l-blue-500/60 bg-blue-500/[0.06]";
-  if (tag === "model_video") return "border-l-2 border-l-violet-500/60 bg-violet-500/[0.06]";
-  if (tag === "model_audio") return "border-l-2 border-l-orange-500/60 bg-orange-500/[0.06]";
-  if (tag === "model_vision") return "border-l-2 border-l-teal-500/60 bg-teal-500/[0.06]";
-  if (tag === "context_engine") return "border-l-2 border-l-sky-500/60 bg-sky-500/[0.06]";
-  if (tag === "permissions") return "border-l-2 border-l-rose-500/60 bg-rose-500/[0.06]";
-  return "border-l-2 border-l-border bg-secondary/20";
+/** Returns the tone identifier for CSS styling via data-tone attribute */
+function getGroupTone(tag: string): string {
+  const toneMap: Record<string, string> = {
+    model_default: "blue", model_video: "violet", model_audio: "orange",
+    model_vision: "teal", embed: "cyan", third_party_api: "indigo",
+    evolution: "amber", context_engine: "sky", permissions: "rose",
+    email: "emerald",
+  };
+  return toneMap[tag] ?? "muted";
 }
 
 function isBooleanKey(key: string): boolean {
@@ -219,7 +205,7 @@ function GroupSection({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [visibleFields, setVisibleFields] = useState<Record<string, boolean>>({});
-  const toneClass = getGroupToneClass(group.tag);
+  const tone = getGroupTone(group.tag);
   const groupMeta = getGroupMeta(t);
   const hint = groupMeta[group.tag]?.hint ?? t('config.groupFallback');
 
@@ -227,33 +213,27 @@ function GroupSection({
     setVisibleFields((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const nestedStyle = nested ? getNestedModelStyle(group.tag) : "";
   return (
     <div
       id={nested ? undefined : `config-group-${group.tag}`}
-      className={
-      nested
-        ? "rounded-r-md overflow-hidden border border-border/50"
-        : "rounded-xl border border-border bg-card/70 backdrop-blur-sm overflow-hidden shadow-sm"
-    }
+      className={`config-group ${nested ? "config-group--nested" : ""}`}
+      data-tone={tone}
     >
       <button
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between transition-colors text-sm ${
-          nested ? `py-2 pr-3 pl-4 ${nestedStyle} hover:opacity-90` : "px-4 py-3 bg-secondary/30 hover:bg-secondary/60"
-        }`}
+        className={`config-group-header ${nested ? "config-group-header--nested" : ""}`}
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span className={`inline-flex items-center justify-center rounded-md border ${toneClass} ${nested ? "w-6 h-6" : "w-7 h-7"}`}>
+          <span className="config-group-icon" data-tone={tone}>
             {getGroupIcon(group.tag)}
           </span>
           <span className="min-w-0 text-left">
-            <span className="block font-medium text-text">{group.label}</span>
-            <span className="block text-xs text-text-muted truncate">{hint}</span>
+            <span className="block font-medium">{group.label}</span>
+            <span className="config-group-hint">{hint}</span>
           </span>
         </span>
-        <span className={`flex items-center gap-2 text-text-muted ${nested ? "ml-2" : "ml-3"}`}>
-          <span className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-secondary/60">
+        <span className="flex items-center gap-2 ml-3">
+          <span className="config-badge">
             {t('config.itemsCount', { count: group.keys.length })}
           </span>
           <svg
@@ -264,23 +244,16 @@ function GroupSection({
           </svg>
         </span>
       </button>
-      {open && (
-        <table className="w-full text-sm border-t border-border">
+      <div className={`collapsible ${open ? "is-open" : ""}`}>
+        <table className="config-table">
           <tbody>
             {group.keys.map(([key, value]) => (
-              <tr key={key} className="border-t border-border first:border-t-0 even:bg-secondary/10 hover:bg-secondary/25 transition-colors">
-                <td className="px-4 py-2.5 align-middle mono text-xs text-text-muted w-[32%]" title={key}>{getKeyDisplayLabel(key)}</td>
-                <td className="px-4 py-2.5 break-all text-[13px] align-middle">
+              <tr key={key} className="config-row">
+                <td className="config-row-key" title={key}>{getKeyDisplayLabel(key)}</td>
+                <td className="config-row-value">
                   {isBooleanKey(key) ? (
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-flex w-3 justify-center shrink-0 font-semibold leading-none select-none ${
-                          isRequiredModelField(key) ? "text-danger" : "text-transparent"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        *
-                      </span>
+                      <span className={`config-required-mark ${isRequiredModelField(key) ? "" : "invisible"}`} aria-hidden="true">*</span>
                       <div className="h-[calc(1.25rem+16px)] flex items-center">
                         <button
                           type="button"
@@ -288,33 +261,20 @@ function GroupSection({
                           aria-checked={parseBoolValue(draftValues[key] ?? value)}
                           onClick={() => onChange(key, parseBoolValue(draftValues[key] ?? value) ? "false" : "true")}
                           title={BOOL_KEY_LABELS[key] ?? key}
-                          className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
-                            parseBoolValue(draftValues[key] ?? value) ? "bg-ok" : "bg-secondary"
-                          }`}
+                          className={`config-toggle ${parseBoolValue(draftValues[key] ?? value) ? "is-on" : ""}`}
                         >
-                          <span
-                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${
-                              parseBoolValue(draftValues[key] ?? value) ? "translate-x-4" : "translate-x-0"
-                            }`}
-                          />
+                          <span className={`config-toggle-knob ${parseBoolValue(draftValues[key] ?? value) ? "translate-x-4" : "translate-x-0"}`} />
                         </button>
                       </div>
                     </div>
                   ) : isProviderKey(key) ? (
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-flex w-3 justify-center shrink-0 font-semibold leading-none select-none ${
-                          isRequiredModelField(key) ? "text-danger" : "text-transparent"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        *
-                      </span>
+                      <span className={`config-required-mark ${isRequiredModelField(key) ? "" : "invisible"}`} aria-hidden="true">*</span>
                       <div className="flex-1">
                         <select
                           value={draftValues[key] ?? value}
                           onChange={(e) => onChange(key, e.target.value)}
-                          className="w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px] outline-none focus:border-accent"
+                          className="config-field"
                         >
                           <option value="" disabled>{t('config.selectModelProvider')}</option>
                           <option value="OpenAI">OpenAI</option>
@@ -329,27 +289,20 @@ function GroupSection({
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-flex w-3 justify-center shrink-0 font-semibold leading-none select-none ${
-                          isRequiredModelField(key) ? "text-danger" : "text-transparent"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        *
-                      </span>
+                      <span className={`config-required-mark ${isRequiredModelField(key) ? "" : "invisible"}`} aria-hidden="true">*</span>
                       <div className="relative flex-1">
                         <input
                           type={isSensitiveKey(key) && !visibleFields[key] ? "password" : "text"}
                           value={draftValues[key] ?? value}
                           onChange={(e) => onChange(key, e.target.value)}
                           placeholder={t('config.enterValue')}
-                          className={`w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px] outline-none focus:border-accent ${isSensitiveKey(key) ? "pr-10" : ""}`}
+                          className={`config-field ${isSensitiveKey(key) ? "pr-10" : ""}`}
                         />
                         {isSensitiveKey(key) ? (
                           <button
                             type="button"
                             onClick={() => toggleFieldVisible(key)}
-                            className="absolute inset-y-0 right-0 flex items-center justify-center w-9 text-text-muted hover:text-text transition-colors"
+                            className="config-field-toggle"
                             aria-label={visibleFields[key] ? t('config.hideValue') : t('config.showValue')}
                             title={visibleFields[key] ? t('config.hideValue') : t('config.showValue')}
                           >
@@ -377,7 +330,7 @@ function GroupSection({
             ))}
           </tbody>
         </table>
-      )}
+      </div>
     </div>
   );
 }
@@ -398,24 +351,24 @@ function ModelConfigSection({
   const totalItems = modelGroups.reduce((s, g) => s + g.keys.length, 0);
 
   return (
-    <div className="rounded-xl border border-blue-500/30 border-border bg-card/70 backdrop-blur-sm overflow-hidden shadow-sm">
+    <div className="config-group" data-tone="blue">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-secondary/30 hover:bg-secondary/60 transition-colors text-sm"
+        className="config-group-header"
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-md border text-blue-500 bg-blue-500/10 border-blue-500/20">
+          <span className="config-group-icon" data-tone="blue">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3v4.5m4.5-4.5V6M3 10.5h18M4.5 6.75h15A1.5 1.5 0 0121 8.25v9A3.75 3.75 0 0117.25 21h-10.5A3.75 3.75 0 013 17.25v-9a1.5 1.5 0 011.5-1.5z" />
             </svg>
           </span>
           <span className="min-w-0 text-left">
-            <span className="block font-medium text-text">{t('config.groups.model.label')}</span>
-            <span className="block text-xs text-text-muted truncate">{t('config.groups.model.hint')}</span>
+            <span className="block font-medium">{t('config.groups.model.label')}</span>
+            <span className="config-group-hint">{t('config.groups.model.hint')}</span>
           </span>
         </span>
-        <span className="flex items-center gap-2 text-text-muted ml-3">
-          <span className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-secondary/60">
+        <span className="flex items-center gap-2 ml-3">
+          <span className="config-badge">
             {t('config.itemsCount', { count: totalItems })}
           </span>
           <svg
@@ -426,8 +379,8 @@ function ModelConfigSection({
           </svg>
         </span>
       </button>
-      {open && (
-        <div className="border-t border-border px-2 pb-2 pt-1 space-y-2">
+      <div className={`collapsible ${open ? "is-open" : ""}`}>
+        <div className="config-group-body">
           {modelGroups.map((group) => (
             <GroupSection
               key={group.tag}
@@ -440,7 +393,7 @@ function ModelConfigSection({
             />
           ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -581,12 +534,12 @@ export function ConfigPanel({
           </div>
         </div>
         {error ? (
-          <div className="mb-4 rounded-md border border-[var(--border-danger)] bg-danger-subtle px-3 py-2 text-sm text-danger">
+          <div className="config-alert config-alert--danger">
             {error}
           </div>
         ) : null}
         {!error && hasMissingRequiredModelFields ? (
-          <div className="mb-4 rounded-md border border-[var(--border-danger)] bg-danger-subtle px-3 py-2 text-sm text-danger">
+          <div className="config-alert config-alert--danger">
             {t('config.requiredIncomplete')}: {missingRequiredModelFields.join('、')}
           </div>
         ) : null}

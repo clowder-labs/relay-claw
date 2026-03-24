@@ -80,10 +80,10 @@ export function ToolExecutionItem({ execution }: { execution: ToolExecution }) {
             {t('chatUi.toolResult.timeout')}
           </span>
         )}
-        <span className="tool-pair-toggle">{isExpanded ? '▼' : '▶'}</span>
+        <span className={clsx('tool-pair-toggle', isExpanded && 'open')}>▶</span>
       </div>
 
-      {isExpanded && (
+      <div className={clsx('tool-pair-detail-wrap', isExpanded && 'open')}>
         <div className="tool-pair-detail">
           {Object.keys(toolCall.arguments).length > 0 && (
             <div className="tool-pair-section">
@@ -100,7 +100,7 @@ export function ToolExecutionItem({ execution }: { execution: ToolExecution }) {
             </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
